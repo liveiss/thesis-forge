@@ -43,11 +43,22 @@ export async function POST(request: Request) {
       });
     }
 
+    // 套餐过期统一在这里降级成 free,和 /api/auth/session 保持同一口径;
+    // 否则登录后界面显示「已开通」,刷新一次又变 free,用户会以为系统在乱扣。
+    const rawPlan = (profile?.plan as string) || 'free';
+    const expireAt = profile?.plan_expire ? new Date(profile.plan_expire).getTime() : 0;
+    const expired = rawPlan !== 'free' && expireAt > 0 && Date.now() > expireAt;
+
     const response = NextResponse.json({
       ok: true,
       user: {
         id: data.user.id,
         phone,
+        // 必须把真实套餐带回去:前端以前拿不到 plan,登录成功后一律当成 'free',
+        // 付过钱的用户重新登录会看到「未开通」,以为钱白花了。
+        plan: expired ? 'free' : rawPlan,
+        planExpire: profile?.plan_expire || null,
+        planExpired: expired,
       },
     });
 

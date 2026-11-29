@@ -130,17 +130,22 @@ export function useAuth() {
     if (!/^1\d{10}$/.test(phone)) return { ok: false, error: '手机号格式不正确' };
 
     try {
-      const data = await apiFetch<{ ok: boolean; user?: { id: string; phone: string } }>('/api/auth/verify-code', {
+      const data = await apiFetch<{
+        ok: boolean;
+        user?: { id: string; phone: string; plan?: string; planExpire?: string | null };
+      }>('/api/auth/verify-code', {
         method: 'POST',
         body: JSON.stringify({ phone, code }),
       });
 
       if (data.ok && data.user) {
+        // 用服务端返回的真实套餐,不要写死 free —— 否则付过费的用户一登录就被"降级"
         const newUser: User = {
           id: data.user.id,
           phone: data.user.phone,
           createdAt: new Date().toISOString(),
-          plan: 'free',
+          plan: (data.user.plan as User['plan']) || 'free',
+          planExpire: data.user.planExpire || undefined,
           detectCount: 0,
           fixCount: 0,
         };

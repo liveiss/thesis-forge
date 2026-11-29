@@ -72,14 +72,16 @@ async function checkAuth(request: Request): Promise<AuthCheckResult> {
 
   const plan = (profile?.plan as AuthCheckResult['plan']) || 'free';
 
-  // season 套餐检查过期
-  if (plan === 'season' && profile?.plan_expire) {
+  // 所有付费套餐都看到期时间,不只 season。
+  // basic/deep 是 7 天的「单篇」档,以前不判过期 —— 兑换一次 19.9 就能永久无限调用 AI,
+  // 每篇成本 0.1~0.3 元,是最容易被白嫖的漏口。
+  if (plan !== 'free' && profile?.plan_expire) {
     const expire = new Date(profile.plan_expire).getTime();
     if (Date.now() > expire) {
       return {
         userId,
         plan: 'free',
-        error: { message: '毕业季通行证已过期，请重新开通', status: 403, code: 'PLAN_EXPIRED' },
+        error: { message: '套餐已过期，请重新开通', status: 403, code: 'PLAN_EXPIRED' },
       };
     }
   }
