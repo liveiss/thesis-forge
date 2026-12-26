@@ -191,10 +191,25 @@ export default function Home() {
   const [undo,setUndo]=useState<{project:ThesisProject;diag:typeof diagnostics;report:ThesisReport|null;section:string}[]>([]);
   const original=useRef<File|null>(null);
   const ask = async <T,>(type:string, sections:ThesisSection[],extra:Record<string,unknown>={}):Promise<T>=>{
-    const res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},
+    let res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({type,material:materialTemplateId,sections:sections.map(({title,content})=>({title,content})),...extra})});
+    let data=await res.json();
+    if(res.status===202 && data.job){
+      const endpoint='/api/generate?job='+encodeURIComponent(data.job);
+      const started=Date.now();
+      let failures=0;
+      while(res.status===202){
+        if(Date.now()-started>900000)throw Error('等待超时，请不要重复提交');
+        await new Promise(resolve=>setTimeout(resolve,3500));
+        try{
+          const next=await fetch(endpoint,{cache:'no-store'});
+          if(next.status>=500 && failures<2)throw Error('查询中');
+          data=await next.json();res=next;failures=0;
+          if(res.status===202)setAutoFixStage('正在审阅，已等待 '+Math.round((Date.now()-started)/1000)+' 秒，请勿关闭页面');
+        }catch{if(++failures>4)throw Error('获取进度失败，请检查网络');}
+      }
+    }
     if(res.status===401)setShowLogin(true);
-    const data=await res.json();
     if(!res.ok||!data.result)throw Error(data.error || '检测失败');
     return data.result;
   };

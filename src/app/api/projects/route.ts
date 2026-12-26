@@ -23,6 +23,7 @@ export async function GET(request: Request) {
     .from('projects')
     .select('id, title, data, created_at, updated_at')
     .eq('user_id', user.id)
+    .neq('type','review-job')
     .order('updated_at', { ascending: false });
 
   if (error) {
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
 
   const now = new Date().toISOString();
   const projectId=String(project.id||crypto.randomUUID());
-  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(projectId))return NextResponse.json({error:'项目编号错误'},{status:400});
+  if(projectId.startsWith('job-')||!/^[a-zA-Z0-9_-]{1,100}$/.test(projectId))return NextResponse.json({error:'项目编号错误'},{status:400});
   const dataPayload = {
     ...project, id:projectId,
     diagnostics,
