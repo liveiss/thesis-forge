@@ -240,7 +240,7 @@ const NUMBER_TITLE_RE = /^([一二三四五六七八九十百千万]+、|\d+[.�
 /** 图片/表格说明：图1、表2、Figure 3、Table 4 等 — 不是章节标题 */
 const CAPTION_RE = /^(图|表|Figure|Table)\s*\d+/i;
 
-function isTitleLine(line: string): boolean {
+export function isTitleLine(line: string): boolean {
   const t = line.trim();
   if (!t) return false;
   if (t.length > 80) return false; // 标题不会太长
@@ -312,7 +312,7 @@ function levenshtein(a: string, b: string): number {
 }
 
 /** 章节类型推断 */
-function detectSectionType(title: string): string {
+export function detectSectionType(title: string): string {
   const lower = title.toLowerCase();
   if (lower.includes('摘要') || lower.includes('abstract')) return 'abstract';
   if (lower.includes('引言') || lower.includes('introduction') || lower.includes('绪论') || lower.includes('前言')) return 'intro';

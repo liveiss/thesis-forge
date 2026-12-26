@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: '未登录' }, { status: 401 });
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from('projects')
     .select('id, title, data, created_at, updated_at')
     .eq('user_id', user.id)
@@ -68,16 +68,17 @@ export async function POST(request: Request) {
   }
 
   const now = new Date().toISOString();
-  const projectId = `proj_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const projectId=String(project.id||crypto.randomUUID());
+  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(projectId))return NextResponse.json({error:'项目编号错误'},{status:400});
   const dataPayload = {
-    ...project,
+    ...project, id:projectId,
     diagnostics,
     report,
     createdAt: now,
     updatedAt: now,
   };
 
-  const { error } = await supabaseAdmin.from('projects').upsert({
+  const row = {
     id: projectId,
     user_id: user.id,
     title: String(project.title),
@@ -88,7 +89,10 @@ export async function POST(request: Request) {
     data: dataPayload,
     created_at: now,
     updated_at: now,
-  }, { onConflict: 'id' });
+  };
+  const {data:updated,error:updateError}=await supabaseAdmin.from('projects')
+    .update({title:row.title,data:row.data,updated_at:now}).eq('id',projectId).eq('user_id',user.id).select('id');
+  const {error}=updateError || updated?.length ? {error:updateError} : await supabaseAdmin.from('projects').insert(row);
 
   if (error) {
     console.error('[保存项目失败]', error);

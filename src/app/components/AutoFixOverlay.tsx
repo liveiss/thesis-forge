@@ -19,7 +19,7 @@ export default function AutoFixOverlay({ stage }: AutoFixOverlayProps) {
           <div className="absolute inset-0 rounded-full border-2 border-cyan-500/20 animate-ping" />
         </div>
         <div className="text-center">
-          <p className="text-sm font-medium text-theme-secondary mb-1">自动修正闭环</p>
+          <p className="text-sm font-medium text-theme-secondary mb-1">论文工坊</p>
           <p className="text-xs text-theme-dim flex items-center gap-2 justify-center">
             <RefreshCw size={12} className="animate-spin text-cyan-400" />
             {stage}

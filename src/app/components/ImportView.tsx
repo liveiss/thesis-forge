@@ -4,26 +4,21 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 import {
   Upload,
   FileText,
-  Settings,
   Sparkles,
   Shield,
   Brain,
   FileCheck,
   User as UserIcon,
   LogOut,
-  ChevronDown,
-  ChevronUp,
   Zap,
   ArrowRight,
   Lock,
-  Globe,
   Sun,
   Moon,
   Menu,
   X,
 } from 'lucide-react';
-import type { ApiConfig } from '../../types';
-import { extractDocxText, extractDocxSections } from '../../lib/utils';
+import { importWord } from '../../lib/word';
 import { MATERIAL_TEMPLATES } from '../../lib/templates';
 import ProjectSidebar from './ProjectSidebar';
 import type { ProjectMeta } from '../../lib/db';
@@ -32,24 +27,20 @@ import { useToast } from './ToastProvider';
 
 interface ImportViewProps {
   user: { phone: string; plan: string } | null;
-  apiConfig: ApiConfig;
   projectTitle: string;
   selectedMaterialType: string;
   inputText: string;
-  showSettings: boolean;
   showLogin: boolean;
   projectHistory: ProjectMeta[];
   historyLoading: boolean;
   onLogin: () => void;
   onLogout: () => void;
-  onToggleSettings: () => void;
-  onApiChange: (cfg: ApiConfig) => void;
   onTitleChange: (title: string) => void;
   onMaterialTypeChange: (id: string) => void;
   onTextChange: (text: string) => void;
   onImport: () => void;
   onFileSelect: (text: string) => void;
-  onDocxSectionsSelect?: (sections: { title: string; content: string; type: string }[]) => void;
+  onDocxSectionsSelect: (data: Awaited<ReturnType<typeof importWord>>,file:File) => void;
   onLoadProject: (id: string) => void;
   onDeleteProject: (id: string) => void;
   onOpenPricing: () => void;
@@ -88,17 +79,13 @@ const features = [
 
 export default function ImportView({
   user,
-  apiConfig,
   projectTitle,
   selectedMaterialType,
   inputText,
-  showSettings,
   projectHistory,
   historyLoading,
   onLogin,
   onLogout,
-  onToggleSettings,
-  onApiChange,
   onTitleChange,
   onMaterialTypeChange,
   onTextChange,
@@ -150,14 +137,7 @@ export default function ImportView({
     if (isDocx(file)) {
       setParsingDocx(true);
       try {
-        const arrayBuffer = await file.arrayBuffer();
-        if (onDocxSectionsSelect) {
-          const sections = await extractDocxSections(arrayBuffer);
-          onDocxSectionsSelect(sections);
-        } else {
-          const text = await extractDocxText(arrayBuffer);
-          onFileSelect(text);
-        }
+        onDocxSectionsSelect(await importWord(file),file);
       } catch (err) {
         console.warn('[docx 解析失败]', err);
         toastError('无法解析该 .docx 文件，请尝试另存为 .txt 后上传');
@@ -365,7 +345,7 @@ export default function ImportView({
           </h1>
 
           <p className="text-base text-theme-dim max-w-lg mx-auto leading-relaxed mb-2">
-            五维度智能检测，一键修正闭环
+            五维度智能检测，逐条对照修改
           </p>
           <p className="text-sm text-theme-faint max-w-md mx-auto leading-relaxed">
             降 AI 率 · 逻辑审查 · 一致性检查 · 学术润色
@@ -512,56 +492,16 @@ export default function ImportView({
             </button>
           </div>
 
-          {/* API Config Toggle */}
-          <div className="mt-8 pt-6 border-t border-theme-subtle">
-            <button
-              onClick={onToggleSettings}
-              className="flex items-center gap-2 text-xs text-theme-faint hover:text-theme-muted transition-colors"
-            >
-              <Settings size={13} />
-              <span>{showSettings ? '收起 API 配置' : '配置 API'}</span>
-              {showSettings ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            </button>
-
-            {showSettings && (
-              <div className={`mt-4 rounded-2xl p-5 space-y-3 ${resolvedTheme === 'light' ? 'bg-slate-50 border border-slate-200' : 'bg-theme-surface-2 border border-theme-subtle'}`}>
-                <div className="flex items-center gap-2 mb-3">
-                  <Globe size={14} className="text-theme-dim" />
-                  <span className="text-xs font-medium text-theme-muted">API 配置</span>
-                </div>
-                <input
-                  value={apiConfig.baseUrl}
-                  onChange={e => onApiChange({ ...apiConfig, baseUrl: e.target.value })}
-                  placeholder="API Base URL（如 https://api.deepseek.com/v1）"
-                  className="w-full bg-theme-surface-2 rounded-xl px-4 py-3 text-xs border border-theme-subtle focus:border-cyan-500/30 outline-none transition-colors placeholder:text-theme-ghost"
-                />
-                <input
-                  value={apiConfig.apiKey}
-                  onChange={e => onApiChange({ ...apiConfig, apiKey: e.target.value })}
-                  placeholder="API Key（留空使用服务端密钥）"
-                  type="password"
-                  className="w-full bg-theme-surface-2 rounded-xl px-4 py-3 text-xs border border-theme-subtle focus:border-cyan-500/30 outline-none transition-colors placeholder:text-theme-ghost"
-                />
-                <input
-                  value={apiConfig.model}
-                  onChange={e => onApiChange({ ...apiConfig, model: e.target.value })}
-                  placeholder="模型名（如 deepseek-chat）"
-                  className="w-full bg-theme-surface-2 rounded-xl px-4 py-3 text-xs border border-theme-subtle focus:border-cyan-500/30 outline-none transition-colors placeholder:text-theme-ghost"
-                />
-              </div>
-            )}
-          </div>
-
           {/* Footer info */}
           <div className="mt-10 flex items-center justify-center gap-6 text-[11px] text-theme-ghost">
             <span className="flex items-center gap-1.5">
               <Lock size={11} />
-              本地处理，数据安全
+              原件保留在本机，登录后正文云端保存，检测时文本发送给模型
             </span>
             <span>·</span>
             <span>五维度智能检测</span>
             <span>·</span>
-            <span>一键修正闭环</span>
+            <span>逐条对照修改</span>
           </div>
         </div>
       </div>

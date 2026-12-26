@@ -13,6 +13,8 @@ export interface ApiConfig {
 // ==============================================
 
 export interface ThesisProject {
+  id?: string;
+  wordId?: string;
   materialType?: string;
   title: string;
   type: 'bachelor' | 'master' | 'phd' | 'journal';
@@ -24,6 +26,7 @@ export interface ThesisProject {
 }
 
 export interface ThesisSection {
+  wordRows?: { index:number; original:string; locked:boolean }[];
   id: string;
   title: string;
   type: 'abstract' | 'intro' | 'lit_review' | 'method' | 'result' | 'discussion' | 'conclusion' | 'reference' | 'other';
@@ -65,6 +68,7 @@ export interface ThesisIssue {
 }
 
 export interface ThesisReport {
+  coverage?: {chars:number; chunks:number; sections:number};
   id: string;
   materialType: string;
   timestamp: number;

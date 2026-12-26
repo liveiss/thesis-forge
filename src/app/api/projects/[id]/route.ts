@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '../../../../lib/supabase';
+import { supabase, supabaseAdmin } from '../../../../lib/supabase';
 import { parseCookies } from '../../../../lib/cookies';
 
 async function getUserFromRequest(request: Request) {
@@ -24,7 +24,7 @@ export async function GET(
 
   const { id } = await params;
 
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from('projects')
     .select('data')
     .eq('user_id', user.id)
@@ -35,5 +35,5 @@ export async function GET(
     return NextResponse.json({ error: '项目不存在' }, { status: 404 });
   }
 
-  return NextResponse.json({ project: data.data });
+  return NextResponse.json({ project: {...data.data,id} });
 }

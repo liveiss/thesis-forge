@@ -148,6 +148,8 @@ export default function ThesisReportView({
             })}
           </div>
 
+          {report.coverage && <p className="mt-4 text-xs text-emerald-600">正文已送审 {report.coverage.sections} 节 · {report.coverage.chars} 字符 · {report.coverage.chunks} 批（不含图像与公式内容）</p>}
+          {dimOrder.map(dim=>report[dim].issues.length>0 && <IssueSection key={dim} title={template.dimensions[dim].label} issues={report[dim].issues} emptyText="" />)}
           <section className="mt-7">
             <h3 className="text-sm font-semibold text-theme-secondary mb-3">章节评分</h3>
             {!hasSectionScores ? (

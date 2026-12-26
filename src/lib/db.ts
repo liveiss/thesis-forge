@@ -8,6 +8,7 @@ import type { ThesisProject, ThesisDiagnostic, ThesisReport } from '../types';
 // ========== 类型定义 ==========
 
 export interface StoredProject {
+  wordId?:string;
   id: string;
   userId: string;
   materialType?: string;
@@ -24,6 +25,7 @@ export interface StoredProject {
 }
 
 interface ThesisSectionData {
+  wordRows?:ThesisProject['sections'][number]['wordRows'];
   id: string;
   title: string;
   type: string;
@@ -92,7 +94,7 @@ export async function saveProject(
     console.warn('[Supabase 保存失败，回退到 localStorage]', err);
     const projects = lsGetProjects(_userId);
     const stored = buildStoredProject(_userId, project, diagnostics, report);
-    const idx = projects.findIndex(p => p.title === stored.title);
+    const idx = projects.findIndex(p => p.id === stored.id);
     if (idx >= 0) {
       projects[idx] = stored;
     } else {
@@ -158,6 +160,7 @@ export function restoreProject(stored: StoredProject): {
   report: ThesisReport | null;
 } {
   const project: ThesisProject = {
+    id:stored.id, wordId:stored.wordId,
     materialType: stored.materialType || 'thesis',
     title: stored.title,
     type: stored.type as ThesisProject['type'],
@@ -169,7 +172,7 @@ export function restoreProject(stored: StoredProject): {
       title: s.title,
       type: s.type as ThesisProject['sections'][0]['type'],
       content: s.content,
-      wordCount: s.wordCount,
+      wordCount: s.wordCount, wordRows:s.wordRows,
     })),
     references: [],
   };
@@ -185,7 +188,8 @@ export function buildStoredProject(
   report?: ThesisReport | null
 ): StoredProject {
   return {
-    id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    wordId:project.wordId,
+    id: project.id || `proj_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     userId,
     materialType: project.materialType || 'thesis',
     title: project.title,
@@ -198,7 +202,7 @@ export function buildStoredProject(
       title: s.title,
       type: s.type,
       content: s.content,
-      wordCount: s.wordCount,
+      wordCount: s.wordCount, wordRows:s.wordRows,
     })),
     diagnostics,
     report: report ?? null,

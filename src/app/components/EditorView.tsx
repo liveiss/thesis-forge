@@ -20,6 +20,7 @@ interface EditorViewProps {
   fixingIssueId: string | null;
   fixStage: string;
   onOpenSectionSidebar?: () => void;
+  onRevert?: () => void;
   onDetect: () => void;
   onDetectAll: () => void;
   onShowReport: () => void;
@@ -56,6 +57,7 @@ export default function EditorView({
   fixingIssueId,
   fixStage,
   onOpenSectionSidebar,
+  onRevert,
   onDetect,
   onDetectAll,
   onShowReport,
@@ -70,7 +72,7 @@ export default function EditorView({
   const baseHtml = section.content
     .split('\n\n')
     .map((para) => {
-      const trimmed = para.trim();
+      const trimmed = para.trim().replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
       if (!trimmed) return '';
       if (/<img[^>]*>/i.test(trimmed)) {
         return `<p class="my-4 text-center">${trimmed}</p>`;
@@ -112,6 +114,7 @@ export default function EditorView({
     <div className="flex-1 flex flex-col min-w-0 bg-theme-page">
       {/* Toolbar */}
       <div className="px-3 md:px-5 py-3 border-b border-theme-subtle flex items-center gap-2 md:gap-3 shrink-0 overflow-x-auto">
+        {onRevert && <button className="text-sm text-amber-600 shrink-0" disabled={isBusy} onClick={onRevert}>撤销上次修改</button>}
         {onOpenSectionSidebar && (
           <button
             onClick={onOpenSectionSidebar}

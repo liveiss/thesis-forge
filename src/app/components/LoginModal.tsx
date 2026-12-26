@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { ArrowRight, RefreshCw, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 
-export default function LoginModal({ onClose }: { onClose: () => void }) {
-  const { sendCode, verifyCode } = useAuth();
+export default function LoginModal({ onClose, sendCode, verifyCode }: { onClose: () => void } & Pick<ReturnType<typeof useAuth>, "sendCode" | "verifyCode">) {
+
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
